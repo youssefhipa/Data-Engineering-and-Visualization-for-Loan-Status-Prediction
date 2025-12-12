@@ -7,3 +7,7 @@ data/rejected_*.csv
 __pycache__/
 .matplotlib/
 .DS_Store
+
+# Local git backups / scratch
+.git_old/
+new_repo_test/
