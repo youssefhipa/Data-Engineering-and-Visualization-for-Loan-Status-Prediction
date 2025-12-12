@@ -1,0 +1,9 @@
+# Large raw datasets (keep local only)
+data/accepted_*.csv
+data/rejected_*.csv
+
+# Virtual environments and caches
+.venv/
+__pycache__/
+.matplotlib/
+.DS_Store

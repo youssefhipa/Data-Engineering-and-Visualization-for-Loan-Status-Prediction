@@ -1,0 +1,77 @@
+{
+  "logistic_regression": {
+    "accuracy": 0.9061916878710772,
+    "f1_default": 0.8027113806635747,
+    "roc_auc": 0.9541981854107877
+  },
+  "decision_tree": {
+    "accuracy": 0.8702290076335878,
+    "f1_default": 0.751865066493675,
+    "roc_auc": 0.9352125964002596
+  },
+  "cleaning": {
+    "dropped_duplicates": 0,
+    "dropped_leakage_columns": [
+      "pymnt_plan",
+      "out_prncp",
+      "out_prncp_inv",
+      "total_pymnt",
+      "total_pymnt_inv",
+      "total_rec_prncp",
+      "total_rec_int",
+      "total_rec_late_fee",
+      "recoveries",
+      "collection_recovery_fee",
+      "last_pymnt_d",
+      "last_pymnt_amnt",
+      "next_pymnt_d",
+      "last_credit_pull_d",
+      "payment_plan_start_date",
+      "hardship_last_payment_amount"
+    ],
+    "dropped_missing_columns": [
+      "member_id",
+      "desc",
+      "mths_since_last_record",
+      "annual_inc_joint",
+      "dti_joint",
+      "verification_status_joint",
+      "revol_bal_joint",
+      "sec_app_fico_range_low",
+      "sec_app_fico_range_high",
+      "sec_app_earliest_cr_line",
+      "sec_app_inq_last_6mths",
+      "sec_app_mort_acc",
+      "sec_app_open_acc",
+      "sec_app_revol_util",
+      "sec_app_open_act_il",
+      "sec_app_num_rev_accts",
+      "sec_app_chargeoff_within_12_mths",
+      "sec_app_collections_12_mths_ex_med",
+      "sec_app_mths_since_last_major_derog",
+      "hardship_type",
+      "hardship_reason",
+      "hardship_status",
+      "deferral_term",
+      "hardship_amount",
+      "hardship_start_date",
+      "hardship_end_date",
+      "hardship_length",
+      "hardship_dpd",
+      "hardship_loan_status",
+      "orig_projected_additional_accrued_interest",
+      "hardship_payoff_balance_amount",
+      "debt_settlement_flag_date",
+      "settlement_status",
+      "settlement_date",
+      "settlement_amount",
+      "settlement_percentage",
+      "settlement_term"
+    ],
+    "dropped_rows_missingness": 1104,
+    "final_shape": [
+      29471,
+      100
+    ]
+  }
+}
