@@ -1,68 +1,55 @@
 # Data Engineering and Visualization for Loan Status Prediction
 
-This repo holds a full workflow (data engineering, modeling, and visualization outputs) for the Lending Club accepted loans data. The pipeline is written in Python and is ready for Power BI / Looker exports. A quick start script (`src/pipeline.py`) cleans the raw CSV, engineers features, and trains Logistic Regression and Decision Tree models to show how data prep choices impact performance.
+An end-to-end data engineering and modeling pipeline for the [Lending Club accepted loans dataset](https://www.kaggle.com/datasets/wordsforthewise/lending-club/data): cleans ~150 raw columns down to a leakage-free, model-ready feature set, trains baseline classifiers, and exports BI-ready outputs for Power BI / Looker.
 
-## Project structure
-```
-Data_Project/
-├─ data/                       # Put the raw accepted loans CSV here (e.g., accepted_2007_to_2018Q4.csv)
-├─ outputs/
-│  ├─ cleaned_sample.csv       # Optional: sampled, cleaned data for BI tools
-│  ├─ metrics.json             # Model metrics from the latest run
-│  └─ plots/                   # Visualizations saved as PNGs
-├─ notebooks/                  # Optional spot for ad‑hoc EDA notebooks
-├─ reports/                    # Draft report/notes
-├─ src/
-│  └─ pipeline.py              # Main data engineering + modeling script
-├─ requirements.txt            # Python deps
-└─ README.md
-```
+The focus is the data engineering itself — target leakage elimination, missingness policy, type normalization, and preprocessing design — rather than squeezing out state-of-the-art model accuracy.
 
-## Setup
-1) Download the **accepted loans** CSV from Kaggle (https://www.kaggle.com/datasets/wordsforthewise/lending-club/data) and place it under `data/` (unzip first). Name doesn't matter; pass the path with `--data-path`.
-2) (Recommended) Create a virtual env and install deps:
+## What the pipeline does
+
+`src/pipeline.py` is a single, argument-driven CLI script that runs the full workflow:
+
+1. **Load & stratified sample** — reads the raw CSV, optionally takes a stratified sample by `loan_status` for faster iteration
+2. **Target mapping** — maps `loan_status` to a binary target (`1` = default/charged-off/late, `0` = fully paid); ambiguous statuses (`Current`, `Issued`) are dropped to avoid leaking post-outcome information
+3. **Leakage removal** — explicitly drops post-origination payment columns (`total_pymnt`, `recoveries`, `last_pymnt_d`, etc.) that would trivially predict the target
+4. **Missingness policy** — drops columns above a configurable missing-fraction threshold and rows above another, capped so no more than 20% of rows are ever silently removed
+5. **Type conversion** — parses percentage strings (`int_rate`, `revol_util`) to floats and dates (`issue_d`, `earliest_cr_line`) into year/month features
+6. **Preprocessing** — a `ColumnTransformer` pipeline: median imputation + scaling for numeric features, most-frequent imputation + one-hot encoding for categoricals, and optional quantile-based discretization (`KBinsDiscretizer`) for skewed features like `annual_inc` and `dti`
+7. **Modeling** — trains and evaluates `LogisticRegression` and `DecisionTreeClassifier` (both class-weight balanced) on an 80/20 stratified split
+8. **Reporting** — saves metrics to JSON, generates distribution/correlation/target-balance plots, and optionally exports a cleaned sample CSV for BI tools
+
+## Results (reference run)
+
+50,000-row stratified sample → 29,471 rows × 100 columns after cleaning (leakage columns and high-missingness fields dropped):
+
+| Model | Accuracy | F1 (default class) | ROC-AUC |
+|---|---|---|---|
+| Logistic Regression | 0.906 | 0.803 | 0.954 |
+| Decision Tree | 0.870 | 0.752 | 0.935 |
+
+Full metrics in [`outputs/metrics.json`](outputs/metrics.json), including the exact list of columns dropped for leakage and missingness.
+
+## Tech stack
+
+Python, pandas, scikit-learn (`ColumnTransformer`, `Pipeline`, `KBinsDiscretizer`), matplotlib/seaborn, argparse-driven CLI.
+
+## Running it
+
 ```bash
-python3 -m venv .venv
-source .venv/bin/activate
+python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
+
+# download the accepted-loans CSV from Kaggle into data/, then:
+python src/pipeline.py --data-path data/accepted_2007_to_2018Q4.csv --sample 50000 --discretize --export-cleaned
 ```
 
-## Run the end-to-end pipeline
-```bash
-python src/pipeline.py --data-path data/accepted_2007_to_2018Q4.csv --sample 50000
-```
-Flags:
-- `--sample`: optional row sample for faster iteration (uses stratified sampling).
-- `--max-missing-col`: drop columns with more than this fraction of missing values (default 0.8).
-- `--max-missing-row`: drop rows with more than this fraction of missing values (default 0.5).
-- `--discretize`: enable quantile-based binning for skewed numeric features.
-- `--export-cleaned`: save a BI-friendly cleaned sample to `outputs/cleaned_sample.csv`.
+Key flags: `--max-missing-col` / `--max-missing-row` (missingness thresholds), `--discretize` (quantile binning for skewed numerics), `--export-cleaned` (writes a BI-ready sample to `outputs/cleaned_sample.csv`).
 
-Outputs:
-- Metrics for Logistic Regression and Decision Tree printed to console and saved to `outputs/metrics.json`.
-- Plots (target balance, top categorical, numeric distributions, correlation heatmap) under `outputs/plots/`.
-- Cleaned sample CSV (optional) for Power BI/Looker.
+## Outputs
 
-## Current run snapshot (Dec 13 build)
-- Command: `python src/pipeline.py --data-path data/accepted_2007_to_2018Q4.csv --sample 50000 --discretize --export-cleaned`
-- Cleaned shape: 29,471 rows, 100 columns (after dropping leakage/high-missing fields and ambiguous statuses).
-- Metrics: Logistic Regression acc 0.9062 / F1_default 0.8027 / ROC-AUC 0.9542; Decision Tree acc 0.8702 / F1_default 0.7519 / ROC-AUC 0.9352.
-- Outputs generated: `outputs/metrics.json`, `outputs/plots/`, `outputs/cleaned_sample.csv`.
+- `outputs/metrics.json` — model metrics and a full log of cleaning decisions
+- `outputs/plots/` — target balance, categorical vs. target, numeric distributions, correlation heatmap
+- `outputs/cleaned_sample.csv` — cleaned, BI-ready sample (target balance, grade/purpose vs. default, geographic and time-trend breakdowns suggested for Power BI/Looker)
 
-## Pipeline architecture (high level)
-- `src/pipeline.py`: orchestrates load → target mapping → cleaning (leakage + missingness limits) → type conversion → preprocessing (impute/scale/encode/bin) → train/evaluate Logistic Regression & Decision Tree → save metrics/plots/cleaned sample.
-- `data/`: raw Lending Club CSVs (accepted + rejected).
-- `outputs/`: artifacts from the latest run (plots, metrics, cleaned sample for BI tools).
-- `reports/`: project write-up scaffold (`report_outline.md`).
-- `notebooks/`: space for exploratory analysis if needed.
+## What this demonstrates
 
-## Visualization in Power BI / Looker
-- Use `outputs/cleaned_sample.csv` (or the full cleaned DataFrame saved from the script) as the data source.
-- Suggested visuals: target balance, grade/sub_grade vs default rate, purpose vs default, employment length vs default, income/dti bins vs default, geographic breakdown by `addr_state`, and time trends using `issue_d` (convert to date in BI tool).
-
-## Report guidance
-See `reports/report_outline.md` for a ready-to-fill structure covering EDA insights, cleaning choices, imputation methods, encoding/discretization, model performance, and BI screenshots.
-
-## Notes
-- The script avoids removing more than 20% of rows by default; tweak thresholds if needed and document rationale.
-- All transformations are logged to stdout so you can explain their effect on model accuracy during evaluation.
+Practical data engineering judgment: recognizing and removing target leakage, making explicit and auditable tradeoffs around missing data, building a reusable `sklearn` preprocessing pipeline instead of ad-hoc transforms, and packaging analysis output for downstream BI consumption rather than leaving it in a notebook.
