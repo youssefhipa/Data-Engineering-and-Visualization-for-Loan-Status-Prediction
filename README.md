@@ -28,6 +28,14 @@ The focus is the data engineering itself — target leakage elimination, missing
 
 Full metrics in [`outputs/metrics.json`](outputs/metrics.json), including the exact list of columns dropped for leakage and missingness.
 
+**Target balance** (22.4% default rate after cleaning — motivates the class-weight-balanced models above):
+
+![Target balance](outputs/plots/target_balance.png)
+
+**Default rate by loan grade** (lower grades carry a visibly higher share of defaults, as expected):
+
+![Grade vs target](outputs/plots/grade_vs_target.png)
+
 ## Tech stack
 
 Python, pandas, scikit-learn (`ColumnTransformer`, `Pipeline`, `KBinsDiscretizer`), matplotlib/seaborn, argparse-driven CLI.
